@@ -16,15 +16,25 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v7
 
-      # The ZIP route is provided for people uploading the project from a phone.
-      # If the source files were uploaded directly, this step simply skips extraction.
-      - name: Expand source ZIP when present
+      # Accept either ZIP filename distributed with Peakline.
+      # If the project was uploaded directly, skip extraction.
+      - name: Locate and expand Android source
         shell: bash
         run: |
+          set -euo pipefail
           if [ -f peakline-source.zip ]; then
             unzip -oq peakline-source.zip -d .
+          elif [ -f Peakline-Android-Source.zip ]; then
+            unzip -oq Peakline-Android-Source.zip -d .
           fi
-          test -f app/build.gradle.kts
+          if [ ! -f app/build.gradle.kts ]; then
+            echo "Could not find app/build.gradle.kts."
+            echo "Upload peakline-source.zip or Peakline-Android-Source.zip to the repository root,"
+            echo "or upload the extracted project files so app/build.gradle.kts is at the repository root/app/."
+            echo "Repository files at root:"
+            ls -la
+            exit 1
+          fi
 
       - name: Set up Java 17
         uses: actions/setup-java@v6
